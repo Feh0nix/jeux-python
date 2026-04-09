@@ -1,0 +1,649 @@
+CAHIER DES CHARGES
+
+Projet de Jeu Vidéo
+
+METROID CLANS
+
+Un Metroidvania avec mécaniques de stratégie temps réel
+
+  ---------------------------- ------------------------------------------
+  Type de projet               Jeu vidéo Python / Pygame
+
+  Genre                        Metroidvania + Base Building (Clash of
+                               Clans-like)
+
+  Plateforme cible             PC (Windows, Linux, macOS)
+
+  Moteur                       Python 3.10+ / Pygame 2.x
+
+  Version du document          1.0
+
+  Date                         Avril 2026
+
+  Statut                       Draft — En cours de validation
+  ---------------------------- ------------------------------------------
+
+  1. VISION ET CONCEPT GÉNÉRAL
+
+1.1 Résumé du projet
+
+Metroid Clans est un jeu 2D solo/multijoueur mêlant deux genres phares :
+le Metroidvania (exploration non-linéaire, progression du personnage) et
+le jeu de gestion de base à la Clash of Clans (construction, ressources,
+attaque/défense). Le joueur incarne un héros qui explore des donjons
+proceduraux tout en gérant une base stratégique attaquée ou attaquant
+celles d'autres joueurs.
+
++-----------------------------------------------------------------------+
+| 🎮 Concept central                                                    |
+|                                                                       |
+| Vous êtes à la fois le héros sur le terrain ET le commandant de base. |
+| Chaque ressource collectée en exploration renforce vos défenses.      |
+| Chaque amélioration de base débloque de nouvelles capacités pour      |
+| votre héros.                                                          |
++-----------------------------------------------------------------------+
+
+1.2 Public cible
+
+-   Joueurs de 14 à 35 ans
+
+-   Fans de jeux d'exploration/action 2D (Hollow Knight, Ori, Metroid)
+
+-   Joueurs de jeux de stratégie mobile/PC (Clash of Clans, Boom Beach)
+
+-   Amateurs de roguelite avec progression persistante
+
+1.3 Piliers de gameplay
+
+  --------------------- ------------------------------ -------------------
+  Pilier                Description                    Inspiré de
+
+  Exploration           Monde non-linéaire, portes     Metroid,
+                        verrouillées, secrets cachés   Castlevania
+
+  Progression héros     Compétences débloquées,        Hollow Knight, Dead
+                        équipement, arbre de talents   Cells
+
+  Base building         Construction de structures     Clash of Clans
+                        défensives et de production    
+
+  Raids PvP             Attaque de bases adverses en   Clash of Clans,
+                        temps réel ou asynchrone       Boom Beach
+
+  Économie              Ressources liées exploration ↔ Originalité du
+                        construction                   projet
+  --------------------- ------------------------------ -------------------
+
+  2. GAMEPLAY — PHASE EXPLORATION (METROIDVANIA)
+
+2.1 Mécaniques de déplacement
+
+Le héros dispose d'un ensemble de mouvements évolutifs, typiques du
+genre :
+
+-   Course, saut simple et double saut
+
+-   Dash / esquive avec invincibilité temporaire
+
+-   Accrochage aux murs (wall-jump, wall-slide)
+
+-   Attaque au corps-à-corps et à distance (arme évolutive)
+
+-   Compétences spéciales débloquées en jeu (dash-attaque, bouclier,
+    etc.)
+
+2.2 Structure du monde
+
+Zones
+
+Le monde est divisé en biomes interconnectés, inspirés d'environnements
+de jeux de stratégie :
+
+-   Zone 1 : Mines de Cristal — ressources de base, ennemis faibles
+
+-   Zone 2 : Forêts Mécaniques — pièges, robots de garde
+
+-   Zone 3 : Catacombes Souterraines — labyrinthes denses, boss
+    intermédiaires
+
+-   Zone 4 : Citadelle Adverse — zone PvP, bases ennemies
+
+-   Zone 5 : Noyau Central — donjon final, boss de fin
+
+Progression non-linéaire
+
+-   Portes verrouillées par compétences (ex : zone inondée accessible
+    seulement après la compétence nage)
+
+-   Raccourcis déblocables entre zones
+
+-   Carte interactive à la Hollow Knight avec zones explorées en mémoire
+
+2.3 Système de combat
+
+  --------------------- ---------------------------------- ---------------
+  Type d'attaque        Description                        Portée
+
+  Mêlée                 Épée/hache, dégâts élevés, courte  Courte
+                        portée                             
+
+  Distance              Tir de projectile, rechargeable    Longue
+                        avec ressources                    
+
+  Spéciale              Attaque débloquée via compétences, Variable
+                        cooldown                           
+
+  Parry/Esquive         Contre-attaque avec timing parfait N/A
+                        = bonus de dégâts                  
+  --------------------- ---------------------------------- ---------------
+
+2.4 Ennemis et boss
+
+-   Ennemis standards : patrouilles, gardiens de ressources, pièges
+    animés
+
+-   Élites : mini-boss aléatoires avec drops spéciaux
+
+-   Boss de zone : 5 boss principaux avec patterns d'attaque en
+    plusieurs phases
+
+-   Défenses PvP : les structures de base adverses constituent aussi des
+    ennemis
+
+2.5 Collecte de ressources
+
+L'exploration génère les ressources utilisées dans la phase de
+construction :
+
+  ------------------ -------------------------- --------------------------
+  Ressource          Obtention                  Utilisation
+
+  Or                 Ennemis, coffres, mines    Construction de base,
+                                                améliorations
+
+  Émeraude           Boss, secrets              Recherches avancées,
+                                                compétences rares
+
+  Pierre             Destruction                Murs, fortifications
+                     d'environnement            
+
+  Énergie            Générateurs, capsules      Compétences spéciales
+                                                héros
+  ------------------ -------------------------- --------------------------
+
+  3. GAMEPLAY — PHASE GESTION DE BASE
+
+3.1 Vue et interface de base
+
+La base est accessible depuis une vue top-down en 2D isométrique ou
+grille, inspirée de Clash of Clans. Le joueur place et améliore ses
+bâtiments en dehors des phases d'exploration.
+
+3.2 Bâtiments disponibles
+
+  ------------- ------------------ ---------------------- ----------------
+  Catégorie     Bâtiment           Fonction               Niveau max
+
+  Production    Mine d'Or          Génère de l'or         5
+                                   passivement            
+
+  Production    Générateur         Produit de l'énergie   5
+                d'Énergie                                 
+
+  Stockage      Coffre-Fort        Augmente capacité de   5
+                                   stockage               
+
+  Défense       Tour de Tir        Attaque automatique    10
+                                   les raiders            
+
+  Défense       Canon à Bombes     Splash damage sur zone 8
+
+  Défense       Mur de Pierre      Canalise les ennemis   10
+
+  Défense       Piège à Ressorts   Dégâts instantanés au  5
+                                   passage                
+
+  Spécial       Laboratoire        Recherche de           5
+                                   compétences héros      
+
+  Spécial       Caserne            Déploie des soldats    5
+                                   défenseurs             
+
+  Spécial       Hôtel de Ville     Centre, niveau de la   10
+                                   base                   
+  ------------- ------------------ ---------------------- ----------------
+
+3.3 Système de défense (mode raid reçu)
+
+Lorsque la base est attaquée (par l'IA ou un joueur adverse) :
+
+-   Les défenses tirent automatiquement selon leur portée et priorités
+    configurables
+
+-   Des soldats de la caserne patrouillent ou défendent automatiquement
+
+-   Le joueur peut visionner le replay de l'attaque après coup
+
+-   Les ressources volées sont plafonnées à 30% du stock total
+
+3.4 Système d'attaque (mode raid lancé)
+
+Le joueur peut attaquer une base ennemie en mode action-platformer :
+
+-   Il entre physiquement dans la base adverse avec son héros
+
+-   Les structures adverses servent d'obstacles et d'ennemis
+
+-   Objectif : atteindre et détruire l'Hôtel de Ville pour la victoire
+    totale
+
+-   Ressources pillées proportionnelles aux bâtiments détruits
+
++-----------------------------------------------------------------------+
+| 🔗 Synergie clé                                                       |
+|                                                                       |
+| Les améliorations du héros (issues de l'exploration) lui permettent   |
+| d'être plus efficace dans les raids. Les ressources pillées dans les  |
+| raids financent les améliorations de base qui, à leur tour,           |
+| débloquent de nouvelles zones d'exploration.                          |
++-----------------------------------------------------------------------+
+
+  4. ARCHITECTURE TECHNIQUE
+
+4.1 Stack technologique
+
+  ---------------- --------------------- ---------------------------------
+  Composant        Technologie           Justification
+
+  Moteur principal Python 3.10+ / Pygame Accessible, multiplateforme,
+                   2.x                   bonnes perfs 2D
+
+  Rendu            Pygame Surface /      Natif Pygame, optimisé
+                   Sprite Groups         
+
+  Physique         Moteur custom (AABB   Contrôle total, légèreté
+                   collision)            
+
+  Carte/Donjon     Génération            Rejouabilité des zones
+                   procedurale           
+                   (BSP/noise)           
+
+  IA ennemie       State Machine + A*    Comportements variés
+                   pathfinding           
+
+  Sauvegarde       JSON / SQLite local   Simplicité, portabilité
+
+  Multijoueur      Python socket /       PvP asynchrone
+                   asyncio (optionnel)   
+
+  Audio            Pygame Mixer / OGG    Légèreté, compatibilité
+  ---------------- --------------------- ---------------------------------
+
+4.2 Structure des modules Python
+
+Organisation du projet
+
+-   main.py — Point d'entrée, boucle principale de jeu
+
+-   game/ — Module principal du jeu
+
+-   engine.py — Boucle de jeu, gestion des états (exploration, base,
+    menu)
+
+-   camera.py — Caméra avec scroll fluide
+
+-   settings.py — Constantes globales, configuration
+
+-   entities/ — Entités du jeu
+
+-   player.py — Héros, mouvements, stats, inventaire
+
+-   enemies.py — Classes d'ennemis, IA (state machine)
+
+-   boss.py — Comportements boss multi-phases
+
+-   projectiles.py — Projectiles, hitboxes
+
+-   world/ — Monde et niveaux
+
+-   tilemap.py — Chargement et rendu des tuiles
+
+-   procgen.py — Génération procedurale de donjon (BSP)
+
+-   zone_manager.py — Gestion transitions entre zones
+
+-   base/ — Module base building
+
+-   base_manager.py — Logique de placement et mise à jour
+
+-   buildings.py — Classes de bâtiments, upgrades
+
+-   defense_ai.py — IA des défenses en mode raid
+
+-   economy.py — Production, stockage, transactions
+
+-   ui/ — Interface utilisateur
+
+-   hud.py — HUD exploration (vie, ressources, mini-map)
+
+-   base_ui.py — Interface construction (grille, menus)
+
+-   menu.py — Menus principal, pause, options
+
+-   data/ — Données de jeu
+
+-   buildings_data.json — Stats et coûts de tous les bâtiments
+
+-   enemies_data.json — Stats des ennemis par zone
+
+-   skills_data.json — Arbre de compétences héros
+
+-   assets/ — Ressources graphiques et sonores
+
+-   sprites/, tilesets/, sounds/, music/
+
+4.3 Boucle de jeu principale
+
+La boucle principale suit un pattern State Machine avec 4 états
+principaux :
+
+  -------------- --------------------------------- ----------------------
+  État           Description                       Transitions vers
+
+  MENU           Écran titre, chargement, options  EXPLORATION, BASE
+
+  EXPLORATION    Phase Metroidvania,               BASE (warp),
+                 action-plateforme                 RAID_ATTACK, PAUSE
+
+  BASE           Vue et gestion de la base         EXPLORATION,
+                                                   RAID_DEFENSE
+
+  RAID_ATTACK    Attaque d'une base ennemie        BASE (résultats)
+  -------------- --------------------------------- ----------------------
+
+  5. SYSTÈME DE PROGRESSION
+
+5.1 Progression du héros
+
+Le héros progresse via deux axes complémentaires :
+
+Compétences débloquées en exploration
+
+-   Double saut — débloqué après boss Zone 1
+
+-   Dash — coffre secret Zone 2
+
+-   Tir de glace — boss Zone 3 (gèle les ennemis)
+
+-   Grappin — laboratoire de base niveau 3
+
+-   Forme spectre — boss final (traverse les murs fins)
+
+Système de statistiques
+
+  --------------- -------------------------- -----------------------------
+  Stat            Description                Amélioration via
+
+  PV Max          Points de vie maximum      Objets, cristaux de soin
+
+  Dégâts          Multiplicateur de dégâts   Équipement, recherche labo
+
+  Défense         Réduction des dégâts reçus Armure, bâtiment Forge
+
+  Vitesse         Vitesse de déplacement     Bottes spéciales
+
+  Énergie Max     Capacité de compétences    Capsules d'énergie
+  --------------- -------------------------- -----------------------------
+
+5.2 Progression de la base
+
+L'Hôtel de Ville est le verrou principal de progression : son niveau
+plafonne le nombre et le niveau des autres bâtiments.
+
+  --------------- --------------------- ----------------------------------
+  Niveau HdV      Bâtiments max         Nouvelles fonctionnalités
+
+  1-2             5 bâtiments           Mine, Tour de tir, Mur
+
+  3-4             10 bâtiments          Canon, Caserne, Laboratoire
+
+  5-6             16 bâtiments          Pièges, Générateur avancé
+
+  7-8             22 bâtiments          Défenses air, sorts de base
+
+  9-10            30 bâtiments          Héros défenseur, arme de siège
+  --------------- --------------------- ----------------------------------
+
+5.3 Arbre de recherche (Laboratoire)
+
+Le Laboratoire permet de rechercher des améliorations passives pour le
+héros et la base, financées en Émeraudes. Une seule recherche active à
+la fois, durée variable (de 5 minutes à plusieurs heures en temps réel
+ou compressé en offline).
+
+  6. MODES DE JEU ET MULTIJOUEUR
+
+6.1 Mode solo
+
+-   Campagne principale : 5 zones + boss final, environ 15-20 heures de
+    jeu
+
+-   Mode survie : vagues d'assaut infinies sur la base
+
+-   Mode défi : donjons thématiques avec contraintes (pas d'équipement,
+    timer, etc.)
+
+6.2 Mode multijoueur (optionnel — Phase 2)
+
+PvP asynchrone (prioritaire)
+
+Le joueur attaque la base d'un autre joueur en son absence. Le défenseur
+voit le replay de l'attaque. Ce mode ne nécessite pas de connexion
+simultanée.
+
+Co-op exploration (optionnel)
+
+Deux joueurs explorent la même zone en réseau local ou via serveur dédié
+(socket TCP). Partage des ressources collectées.
+
+6.3 Classement et saisons
+
+-   Classement basé sur trophées gagnés/perdus en raids PvP
+
+-   Saisons de 30 jours avec récompenses de fin de saison
+
+-   Ligue par paliers de trophées (Bronze → Légende)
+
+  7. DIRECTION ARTISTIQUE
+
+7.1 Style visuel
+
+Le jeu adopte un pixel art 16-bit soigné, avec des palettes de couleurs
+distinctes par zone, rappelant à la fois les Metroid anciens et
+l'esthétique fantasy sombre de Hollow Knight.
+
+-   Résolution native : 320x180 pixels, upscalée x4 (1280x720 minimum)
+
+-   Sprites héros : 32x32 pixels, 60+ frames d'animation
+
+-   Tuiles de terrain : 16x16 pixels, tilesets par biome
+
+-   Interface base : style fantasy-technologique avec icônes propres
+
+7.2 Identité sonore
+
+-   Musique : chiptune orchestral, thèmes distincts par zone et par état
+    (exploration calme, combat, boss)
+
+-   Effets sonores : impacts physiques percutants, sons d'interface
+    satisfaisants, voix synthétiques pour les boss
+
+-   Ambiance : sons d'environnement par biome (gouttes d'eau, vent
+    mécanique, éclairs)
+
+7.3 Interface utilisateur
+
+L'UI respecte les conventions des deux genres :
+
+-   HUD exploration : minimaliste, santé et énergie en coins, mini-carte
+    en coin supérieur droit
+
+-   Interface base : grille de placement claire, panneau d'information
+    latéral au clic, confirmations visuelles
+
+-   Transitions : animations fluides entre modes (fondu + son de
+    téléportation)
+
+  8. PLAN DE DÉVELOPPEMENT
+
+8.1 Phases du projet
+
+  ------------- ------------ ---------------------------- ----------------
+  Phase         Durée        Objectifs                    Livrable
+
+  Phase 0 —     2 semaines   Boucle de jeu basique :      Prototype
+  Prototype                  héros qui se déplace, saute, jouable
+                             attaque sur tilemap simple   
+
+  Phase 1 —     6 semaines   Collision avancée, 1 zone    Alpha interne
+  Core Gameplay              complète, 1 boss, système de 
+                             ressources, base simplifiée  
+                             (3 bâtiments)                
+
+  Phase 2 —     8 semaines   5 zones, tous les boss,      Beta fermée
+  Contenu                    arbre de compétences, 15     
+                             bâtiments, économie complète 
+
+  Phase 3 —     4 semaines   PvP asynchrone, classement,  Beta multijoueur
+  Multijoueur                UI de replay                 
+
+  Phase 4 —     4 semaines   Équilibrage, audio complet,  Release
+  Polish                     optimisation, tutoriel       candidate
+  ------------- ------------ ---------------------------- ----------------
+
+8.2 Jalons techniques prioritaires
+
+-   Moteur de collision AABB fonctionnel avec pentes et plateformes
+    mobiles
+
+-   Système de tuiles avec chargement depuis fichiers Tiled (.tmx)
+
+-   State machine entité avec IA basique (patrouille, poursuite,
+    attaque)
+
+-   Système de sauvegarde JSON incrémental (checkpoint + état global)
+
+-   Générateur de donjon BSP (Binary Space Partitioning) paramétrable
+
+-   Grille de base avec système de placement et validation de collision
+
+8.3 Gestion des risques
+
+  --------------------- ------------- ----------- --------------------------
+  Risque                Probabilité   Impact      Mitigation
+
+  Performances Pygame   Moyenne       Élevé       Profiler tôt, limiter
+  insuffisantes                                   sprites à l'écran,
+                                                  utiliser dirty_rects
+
+  Scope creep (trop de  Élevée        Élevé       Backlog strict,
+  features)                                       priorisation MoSCoW
+
+  Multijoueur complexe  Élevée        Moyen       Déléguer en Phase 3, PvP
+                                                  asynchrone d'abord
+
+  Équilibrage économie  Moyenne       Moyen       Paramètres dans JSON,
+                                                  itérations de tests
+  --------------------- ------------- ----------- --------------------------
+
+  9. EXIGENCES TECHNIQUES
+
+9.1 Configuration minimale requise
+
+  ------------------ -------------------------- --------------------------
+  Composant          Minimum                    Recommandé
+
+  OS                 Windows 7 / Ubuntu 18 /    Windows 10+ / Ubuntu 22+
+                     macOS 10.14                
+
+  Python             3.10                       3.11+
+
+  RAM                512 Mo                     1 Go
+
+  GPU                Carte intégrée (OpenGL     Dédiée quelconque
+                     2.0)                       
+
+  Stockage           200 Mo                     500 Mo
+
+  Réseau             Non requis (solo)          Connexion stable pour PvP
+  ------------------ -------------------------- --------------------------
+
+9.2 Dépendances Python
+
+-   pygame >= 2.1.0 — Moteur graphique et audio
+
+-   pytmx >= 3.31 — Chargement des cartes Tiled
+
+-   noise >= 1.2.2 — Génération procedurale Perlin
+
+-   sqlite3 — Inclus dans stdlib Python (sauvegarde)
+
+-   asyncio + socket — Inclus dans stdlib (multijoueur)
+
+-   json, os, pathlib — Inclus dans stdlib
+
+9.3 Performances cibles
+
+-   60 FPS stables en exploration avec 50+ entités à l'écran
+
+-   Temps de chargement de zone < 2 secondes
+
+-   Génération de donjon procedurale < 500ms
+
+-   Taille de sauvegarde < 5 Mo par profil
+
+  10. LIVRABLES ET CRITÈRES D'ACCEPTATION
+
+10.1 Livrables attendus
+
+-   Code source Python commenté (PEP8, docstrings)
+
+-   Documentation technique (architecture, API des classes principales)
+
+-   Fichiers de données JSON pour tout le contenu de jeu
+
+-   Assets graphiques et sonores libres de droits ou originaux
+
+-   Manuel du joueur (en jeu + PDF)
+
+-   Suite de tests unitaires (couverture > 60%)
+
+10.2 Critères de succès (Definition of Done)
+
+  --------------------- ---------------------- ---------------------------
+  Critère               Mesure                 Cible
+
+  Fluidité              FPS moyen en jeu       ≥ 58 FPS constant
+
+  Stabilité             Crashs en session de   0 crash
+                        2h                     
+
+  Expérience            Durée de la campagne   15-20h de contenu
+                        solo                   
+
+  Jouabilité            Score playtest         ≥ 7/10 moyen
+                        (échelle 1-10)         
+
+  Code                  Couverture de tests    ≥ 60%
+
+  Compatibilité         Plateformes validées   Windows + Linux
+  --------------------- ---------------------- ---------------------------
+
++-----------------------------------------------------------------------+
+| 📌 Note finale                                                        |
+|                                                                       |
+| Ce cahier des charges est un document vivant. Il sera mis à jour au   |
+| fil des sprints de développement, des retours playtests et des        |
+| contraintes techniques rencontrées. Toute modification majeure doit   |
+| faire l'objet d'un nouveau versionnage du document.                   |
++-----------------------------------------------------------------------+

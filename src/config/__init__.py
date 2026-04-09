@@ -1,0 +1,3 @@
+"""
+Initialise le package config.
+"""
