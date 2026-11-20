@@ -5,7 +5,11 @@ Utilise les backgrounds de Free Pixel Art Forest pour le parallax.
 
 import pygame
 import os
+from pathlib import Path
+from functools import lru_cache
 import random
+
+from world.levels import LEVELS, Level
 from typing import Dict, List, Tuple, Optional
 
 
@@ -33,21 +37,21 @@ def create_grass_top_tile(size: int = 32) -> pygame.Surface:
     """Tuile herbe avec dessus vert et dessous terre."""
     surf = pygame.Surface((size, size), pygame.SRCALPHA)
     # Herbe verte en haut (4px)
-    create_pixel_rect(surf, 0, 0, size, 4, (76, 153, 0))
+    create_pixel_rect(surf, 0, 0, size, 4, (43, 76, 57))
     # Variation herbe
     for x in range(0, size, 2):
         h = random.randint(2, 6)
-        create_pixel_rect(surf, x, 0, 2, h, (102, 178, 25))
+        create_pixel_rect(surf, x, 0, 2, h, (66, 104, 69))
     # Terre en dessous
-    create_pixel_rect(surf, 0, 4, size, size - 4, (139, 90, 43))
+    create_pixel_rect(surf, 0, 4, size, size - 4, (54, 45, 53))
     # Texture terre
     for _ in range(20):
         px = random.randint(0, size - 1)
         py = random.randint(6, size - 1)
         shade = random.randint(-20, 20)
-        r = max(0, min(255, 139 + shade))
-        g = max(0, min(255, 90 + shade))
-        b = max(0, min(255, 43 + shade))
+        r = max(0, min(255, 54 + shade))
+        g = max(0, min(255, 45 + shade))
+        b = max(0, min(255, 53 + shade))
         surf.set_at((px, py), (r, g, b))
     add_noise(surf, 8)
     return surf
@@ -56,7 +60,7 @@ def create_grass_top_tile(size: int = 32) -> pygame.Surface:
 def create_dirt_tile(size: int = 32) -> pygame.Surface:
     """Tuile terre profonde."""
     surf = pygame.Surface((size, size), pygame.SRCALPHA)
-    create_pixel_rect(surf, 0, 0, size, size, (120, 75, 35))
+    create_pixel_rect(surf, 0, 0, size, size, (47, 40, 49))
     for _ in range(30):
         px = random.randint(0, size - 1)
         py = random.randint(0, size - 1)
@@ -135,7 +139,7 @@ def create_wood_support_tile(size: int = 32) -> pygame.Surface:
     for x in range(0, size, 4):
         shade = random.randint(-10, 10)
         r = max(0, min(255, 140 + shade))
-        g = max(0, min(255, 90 + shade))
+        g = max(0, min(255, 45 + shade))
         b = max(0, min(255, 40 + shade))
         create_pixel_rect(surf, x, 0, 2, size, (r, g, b))
     add_noise(surf, 10)
@@ -148,8 +152,8 @@ def create_grass_edge_left_tile(size: int = 32) -> pygame.Surface:
     # Transparent à gauche
     create_pixel_rect(surf, 0, 0, size, size, (0, 0, 0, 0))
     # Herbe à droite
-    create_pixel_rect(surf, size // 2, 0, size // 2, 4, (76, 153, 0))
-    create_pixel_rect(surf, size // 2, 4, size // 2, size - 4, (139, 90, 43))
+    create_pixel_rect(surf, size // 2, 0, size // 2, 4, (43, 76, 57))
+    create_pixel_rect(surf, size // 2, 4, size // 2, size - 4, (54, 45, 53))
     add_noise(surf, 8)
     return surf
 
@@ -158,8 +162,8 @@ def create_grass_edge_right_tile(size: int = 32) -> pygame.Surface:
     """Bord droit d'herbe."""
     surf = pygame.Surface((size, size), pygame.SRCALPHA)
     create_pixel_rect(surf, 0, 0, size, size, (0, 0, 0, 0))
-    create_pixel_rect(surf, 0, 0, size // 2, 4, (76, 153, 0))
-    create_pixel_rect(surf, 0, 4, size // 2, size - 4, (139, 90, 43))
+    create_pixel_rect(surf, 0, 0, size // 2, 4, (43, 76, 57))
+    create_pixel_rect(surf, 0, 4, size // 2, size - 4, (54, 45, 53))
     add_noise(surf, 8)
     return surf
 
@@ -191,7 +195,7 @@ def create_mossy_stone_tile(size: int = 32) -> pygame.Surface:
         px = random.randint(0, size - 1)
         py = random.randint(0, size - 1)
         shade = random.randint(-15, 15)
-        v = max(0, min(255, 90 + shade))
+        v = max(0, min(255, 45 + shade))
         surf.set_at((px, py), (v, v + 5, v))
     add_noise(surf, 8)
     return surf
@@ -254,6 +258,24 @@ class ProceduralTileset:
             create_grass_edge_right_tile(), (size, size)
         )
 
+        # Petits éléments de premier plan, peints dans la palette de la forêt.
+        fern = pygame.Surface((32, 32), pygame.SRCALPHA)
+        pygame.draw.line(fern, (52, 92, 63), (16, 31), (16, 10), 2)
+        for y, spread in ((15, 4), (20, 7), (26, 10)):
+            pygame.draw.polygon(fern, (71, 115, 75),
+                                [(16, y + 3), (16 - spread, y - 3), (16 - spread, y)])
+            pygame.draw.polygon(fern, (98, 135, 83),
+                                [(16, y + 3), (16 + spread, y - 4), (16 + spread, y)])
+        mushrooms = pygame.Surface((32, 32), pygame.SRCALPHA)
+        for x, y, radius in ((9, 24, 4), (20, 19, 6), (26, 26, 3)):
+            pygame.draw.rect(mushrooms, (164, 135, 103), (x - 1, y, 3, 32 - y))
+            pygame.draw.polygon(mushrooms, (161, 89, 70),
+                                [(x - radius, y), (x - radius + 2, y - 3),
+                                 (x + radius - 2, y - 3), (x + radius, y)])
+            mushrooms.set_at((x, y - 2), (223, 163, 111))
+        for name, image in (("fern", fern), ("mushrooms", mushrooms)):
+            self.tiles[name] = pygame.transform.scale(image, (size, size))
+
         # Mappings
         self.tile_mapping["ground"] = ["grass_top", "mossy_stone"]
         self.tile_mapping["wall"] = ["stone", "stone_brick", "wood_support"]
@@ -287,7 +309,7 @@ class ForestBackgroundLayers:
 
     def load(self, scale: float = 1.0) -> bool:
         """Charge les couches de fond de la forêt."""
-        base_path = "Free Pixel Art Forest/PNG/Background layers"
+        base_path = Path(__file__).resolve().parents[2] / "Free Pixel Art Forest" / "PNG" / "Background layers"
 
         files = [
             ("Layer_0011_0.png", 0.05),
@@ -334,7 +356,7 @@ class ForestBackgroundLayers:
             start_x = offset_x % img_w - img_w
 
             img_h = image.get_height()
-            draw_y = screen_h - img_h + int(offset_y)
+            draw_y = max(screen_h - img_h, min(0, int(offset_y)))
 
             x = start_x
             while x < screen_w:
@@ -345,7 +367,8 @@ class ForestBackgroundLayers:
 class MapGenerator:
     """Générateur de niveau avec tuiles procédurales forêt."""
 
-    def __init__(self, tile_size: int = 32):
+    def __init__(self, tile_size: int = 32, theme: str = 'forest'):
+        self.theme = theme
         self.tile_size = tile_size
         self.tileset = ProceduralTileset()
         self.backgrounds = ForestBackgroundLayers()
@@ -359,17 +382,33 @@ class MapGenerator:
         scale = self.tile_size / 32  # 32 = taille de base des tuiles procédurales
         self.tileset.load(scale)
         self.backgrounds.load(1.0)
+        palette = {
+            "ruins": ((194, 195, 220), (172, 184, 210)),
+            "marsh": ((155, 221, 188), (126, 208, 178)),
+            "frost": ((155, 207, 255), (137, 186, 255)),
+            "ember": ((255, 163, 112), (255, 121, 98)),
+        }.get(self.theme)
+        if palette:
+            terrain, scenery = palette
+            for tile in self.tileset.tiles.values():
+                tile.fill((*terrain, 255), special_flags=pygame.BLEND_RGBA_MULT)
+            for layer, _ in self.backgrounds.layers:
+                layer.fill((*scenery, 255), special_flags=pygame.BLEND_RGBA_MULT)
+
 
         self.loaded = True
         print(f"MapGenerator: Tuiles générées (tile_size={self.tile_size}px)")
         return True
 
-    def generate_level(self, tilemap, width: int = 100, height: int = 50) -> None:
+    GROUND_ROW = 35
+
+    def generate_level(self, tilemap, width: int = 100, height: int = 50,
+                       level: Level = LEVELS[-1]) -> None:
         """Génère un niveau cohérent thème forêt."""
         if not self.loaded:
             self.load()
 
-        ground_y = 35  # Sol à la tuile 35 (sur 50)
+        ground_y = self.GROUND_ROW
 
         # 1. Sol principal avec herbe dessus
         for x in range(width):
@@ -389,49 +428,41 @@ class MapGenerator:
                 else:
                     tilemap.set_tile(x, y, "deep_earth", solid=True)
 
-        # 2. Plateformes en bois
-        platform_areas = [
-            (8, 16, ground_y - 5),
-            (22, 34, ground_y - 8),
-            (42, 55, ground_y - 6),
-            (62, 75, ground_y - 10),
-            (80, 92, ground_y - 7),
-        ]
+        # Marches basses à l'entrée, puis ruines à deux étages.
+        for start, end, rise in level.terraces:
+            y = ground_y - rise
+            for x in range(start, min(end, width)):
+                tilemap.set_tile(x, y, "stone_brick", solid=True)
 
-        for start_x, end_x, y in platform_areas:
-            for x in range(start_x, end_x):
-                tilemap.set_tile(x, y, "wood_platform", solid=True, one_way=True)
+        # Passerelles facultatives au-dessus du chemin principal.
+        for start, end, rise in level.platforms:
+            for x in range(start, min(end, width)):
+                tilemap.set_tile(x, ground_y - rise, "wood_platform", solid=True, one_way=True)
 
-        # 3. Murs en pierre par endroits
-        wall_sections = [
-            (18, ground_y - 8, 3, 8),
-            (38, ground_y - 6, 3, 6),
-            (58, ground_y - 10, 3, 10),
-            (78, ground_y - 7, 2, 7),
-        ]
-
-        for wx, wy, w, h in wall_sections:
-            for dx in range(w):
-                for dy in range(h):
-                    x = wx + dx
-                    y = wy + dy
-                    if 0 <= x < width and 0 <= y < height:
-                        tile_type = "stone_brick" if dy % 2 == 0 else "stone"
-                        tilemap.set_tile(x, y, tile_type, solid=True)
-
-        # 4. Piliers en bois sous certaines plateformes
-        pillar_positions = [12, 30, 50, 70, 88]
-        for px in pillar_positions:
-            if px < width:
-                for y in range(ground_y - 1, ground_y + 2):
-                    tilemap.set_tile(px, y, "wood_support", solid=True)
-
-        # 5. Trous dans le sol (fossés)
-        gaps = [(45, 48), (72, 74)]
-        for gap_start, gap_end in gaps:
-            for x in range(gap_start, gap_end):
+        # Ravins peu profonds : le fond permet de refaire le saut.
+        for start, end in level.gaps:
+            for x in range(start, min(end, width)):
                 tilemap.tiles.pop((x, ground_y), None)
-                tilemap.tiles.pop((x, ground_y + 1), None)
+                tilemap.set_tile(x, ground_y + 1, "stone", solid=True)
+
+        # Décors posés sur le sol ou les ruines, sans collision.
+        for start, end, spacing in ((2, 23, 3), (24, 54, 4), (55, 81, 3), (82, 99, 5)):
+            for x in range(start, min(end, width), spacing):
+                for y in range(ground_y - 2, ground_y + 1):
+                    support = tilemap.tiles.get((x, y))
+                    if support and support.solid and (x, y - 1) not in tilemap.tiles:
+                        kind = "mushrooms" if x % 3 == 0 else "fern"
+                        tilemap.set_tile(x, y - 1, kind, solid=False)
+                        break
+
+        # Piliers en arrière-plan à l'entrée de l'arène.
+        for x in level.pillars:
+            if x < width:
+                for y in range(ground_y - 4, ground_y):
+                    tilemap.set_tile(x, y, "wood_support", solid=False)
+
+        for y in range(ground_y - 4, ground_y):
+            tilemap.set_tile(width - 1, y, "stone_brick", solid=True)
 
         print(f"Niveau généré: {width}x{height}, sol à y={ground_y}")
 
@@ -449,9 +480,7 @@ class MapGenerator:
         return self.tileset.get_tile(tile_type)
 
 
-# Singleton
-def get_map_generator() -> MapGenerator:
-    """Retourne l'instance singleton du générateur."""
-    if not hasattr(get_map_generator, "_instance"):
-        get_map_generator._instance = MapGenerator()
-    return get_map_generator._instance
+@lru_cache(maxsize=5)
+def get_map_generator(theme: str = "forest") -> MapGenerator:
+    """Réutilise les surfaces déjà préparées pour chaque environnement."""
+    return MapGenerator(theme=theme)

@@ -53,6 +53,8 @@ class Enemy(Entity):
         self.patrol_end = x + 100
         self.patrol_direction = 1  # 1 = droite, -1 = gauche
         
+        self.chase_retry = 0.0
+        self.encounter_limits = None
         # Détection
         self.vision_range = 200  # pixels
         self.attack_range = 40   # pixels
@@ -61,6 +63,9 @@ class Enemy(Entity):
         # Attaque
         self.attack_cooldown = 0.0
         self.attack_cooldown_max = 1.0
+        self.attack_windup = 0.55
+        self.attack_duration = 1.5
+        self.attack_elapsed = 0.0
         
         # Visual
         self.color = (255, 100, 100)  # Rouge clair (fallback)
@@ -106,6 +111,8 @@ class Enemy(Entity):
         if self.attack_cooldown > 0:
             self.attack_cooldown -= dt
         
+        self.chase_retry = max(0, self.chase_retry - dt)
+
         # Machine à états
         self._update_state(dt)
         
@@ -124,85 +131,99 @@ class Enemy(Entity):
         if not self.target:
             return
         
-        distance = self._distance_to_target()
-        
-        # Transition: CHASE si joueur proche
-        if distance <= self.vision_range:
-            if self.state != EnemyState.CHASE and self.state != EnemyState.ATTACK:
-                self.state = EnemyState.CHASE
-        
-        # Transition: ATTACK si très proche
-        if distance <= self.attack_range and self.attack_cooldown <= 0:
-            self.state = EnemyState.ATTACK
-        
-        # Comportement selon état
-        if self.state == EnemyState.PATROL:
-            self._do_patrol(dt)
-        elif self.state == EnemyState.CHASE:
-            self._do_chase(dt)
-        elif self.state == EnemyState.ATTACK:
-            self._do_attack()
-        elif self.state == EnemyState.IDLE:
+        if self.state == EnemyState.HURT:
             self.vx = 0
-        elif self.state == EnemyState.HURT:
-            self.vx = 0  # Immobile quand touché
             self.state_timer -= dt
             if self.state_timer <= 0:
-                # Restaurer couleur et reprendre comportement
-                if hasattr(self, '_original_color'):
-                    self.color = self._original_color
-                    self.image.fill(self.color)
-                self.state = EnemyState.CHASE if self.target else EnemyState.PATROL
-    
-    def _do_patrol(self, dt: float) -> None:
-        """Patrouille entre deux points."""
-        # Vitesse de patrouille
-        self.vx = self.speed * 0.5 * self.patrol_direction
-        
-        # Changer direction aux bornes
-        if self.x >= self.patrol_end:
-            self.patrol_direction = -1
-            self.facing_right = False
-        elif self.x <= self.patrol_start:
-            self.patrol_direction = 1
-            self.facing_right = True
-    
-    def _do_chase(self, dt: float) -> None:
-        """Poursuit le joueur."""
-        if not self.target:
+                self.color = self._original_color
+                self.image.fill(self.color)
+                self.state = EnemyState.PATROL
             return
-        
-        # Direction vers le joueur
-        dx = self.target.x - self.x
-        
-        if abs(dx) > 5:  # Seuil pour éviter tremblement
-            if dx > 0:
-                self.vx = self.speed
-                self.facing_right = True
-            else:
-                self.vx = -self.speed
-                self.facing_right = False
-        else:
+
+        if self.state == EnemyState.ATTACK:
+            self._do_attack(dt)
+            return
+
+        distance = self._distance_to_target()
+        if distance <= self.attack_range and self.attack_cooldown <= 0 and self._clear_strike():
+            self.state = EnemyState.ATTACK
+            self.attack_elapsed = 0
+            self.facing_right = self.target.x >= self.x
             self.vx = 0
-        
-        # Retour à PATROL si joueur trop loin
-        if self._distance_to_target() > self.vision_range * 1.5:
-            self.state = EnemyState.PATROL
-    
-    def _do_attack(self) -> None:
-        """Attaque le joueur."""
-        if not self.target or self.attack_cooldown > 0:
+            if not self.gravity:
+                self.vy = 0
+        elif distance <= self.vision_range and self.chase_retry == 0:
             self.state = EnemyState.CHASE
-            return
-        
-        # Infliger dégâts
-        if hasattr(self.target, 'take_damage'):
-            self.target.take_damage(self.damage)
-        
-        # Cooldown
-        self.attack_cooldown = self.attack_cooldown_max
-        self.state = EnemyState.CHASE
-    
+            self._do_chase(dt)
+        else:
+            self.state = EnemyState.PATROL
+            self._do_patrol(dt)
+
+    def _safe_direction(self, direction: int) -> bool:
+        if self.encounter_limits:
+            left, right = self.encounter_limits
+            if (direction < 0 and self.x <= left) or (direction > 0 and self.x >= right):
+                return False
+        if not self.tilemap:
+            return True
+        ahead = self.rect.move(direction * 4, 0)
+        if any(tile.solid and (self.solid_platforms or not tile.one_way) and ahead.colliderect(tile.rect)
+               for tile in self.tilemap.get_tiles_near(ahead)):
+            return False
+        if not self.on_ground or not self.gravity:
+            return True
+        foot = pygame.Rect(ahead.right - 1 if direction > 0 else ahead.left,
+                           ahead.bottom, 1, 2)
+        return any(tile.solid and foot.colliderect(tile.rect)
+                   for tile in self.tilemap.get_tiles_near(foot))
+
+    def _do_patrol(self, dt: float) -> None:
+        direction = self.patrol_direction
+        if self.x >= self.patrol_end:
+            direction = -1
+        elif self.x <= self.patrol_start:
+            direction = 1
+        if not self._safe_direction(direction):
+            direction *= -1
+        self.patrol_direction = direction
+        self.facing_right = direction > 0
+        self.vx = self.speed * 0.5 * direction if self._safe_direction(direction) else 0
+
+    def _do_chase(self, dt: float) -> None:
+        dx = self.target.x - self.x
+        direction = 1 if dx > 0 else -1
+        self.facing_right = direction > 0
+        if abs(dx) <= 5:
+            self.vx = 0
+        elif self._safe_direction(direction):
+            self.vx = self.speed * direction
+        else:
+            self.chase_retry = 1.25
+            self.state = EnemyState.PATROL
+            self.patrol_direction = -direction
+            self._do_patrol(dt)
+
+    def _clear_strike(self) -> bool:
+        if not self.tilemap:
+            return True
+        space = self.rect.union(self.target.rect)
+        return not any(
+            tile.solid and not tile.one_way and tile.rect.clipline(self.rect.center, self.target.rect.center)
+            for tile in self.tilemap.get_tiles_near(space)
+        )
+
+    def _do_attack(self, dt: float) -> None:
+        previous = self.attack_elapsed
+        self.attack_elapsed += dt
+        if previous < self.attack_windup <= self.attack_elapsed:
+            dx = self.target.x - self.x
+            facing_target = abs(dx) < 5 or (dx > 0) == self.facing_right
+            if facing_target and self._distance_to_target() <= self.attack_range + 8 and self._clear_strike():
+                self.target.take_damage(self.damage)
+        if self.attack_elapsed >= self.attack_duration:
+            self.attack_cooldown = self.attack_cooldown_max
+            self.state = EnemyState.CHASE
+
     def _distance_to_target(self) -> float:
         """Calcule la distance au joueur."""
         if not self.target:
@@ -268,7 +289,7 @@ class Enemy(Entity):
             return
         
         # Dessiner le sprite animé
-        self.sprite.draw(surface, self.x, self.y + self.sprite_offset_y, camera_offset)
+        self.sprite.draw(surface, self.rect.centerx, self.rect.bottom, camera_offset)
         
         # Barre de vie (petite barre au-dessus du sprite)
         hp_percent = self.hp / self.max_hp

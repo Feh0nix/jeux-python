@@ -19,7 +19,7 @@ class MenuState(State):
         self.font_menu: Optional[pygame.font.Font] = None
         self.font_small: Optional[pygame.font.Font] = None
         self.selected = 0
-        self.options = ["Nouvelle partie", "Mode Base", "Charger", "Options", "Quitter"]
+        self.options = []
         self.event_manager = EventManager()
     
     def enter(self) -> None:
@@ -27,6 +27,9 @@ class MenuState(State):
         self.font_title = pygame.font.SysFont("arial", 48, bold=True)
         self.font_menu = pygame.font.SysFont("arial", 28)
         self.font_small = pygame.font.SysFont("arial", 18)
+        self.options = ["Nouvelle partie", "Charger", "Options", "Quitter"]
+        if self.engine.state_stack:
+            self.options.insert(0, "Continuer")
         self.selected = 0
     
     def handle_event(self, event: pygame.event.Event) -> None:
@@ -46,9 +49,8 @@ class MenuState(State):
         if option == "Nouvelle partie":
             self.event_manager.emit(EventType.STATE_CHANGED, {"state": "EXPLORATION"})
             self.engine.change_state(GameState.EXPLORATION)
-        elif option == "Mode Base":
-            self.event_manager.emit(EventType.STATE_CHANGED, {"state": "BASE"})
-            self.engine.change_state(GameState.BASE)
+        elif option == "Continuer":
+            self.engine.pop_state()
         elif option == "Charger":
             pass  # TODO: Écran de chargement
         elif option == "Options":

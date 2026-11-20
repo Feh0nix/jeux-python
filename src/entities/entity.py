@@ -38,6 +38,7 @@ class Entity(ABC):
         
         # Références
         self.tilemap = None
+        self.solid_platforms = False
     
     def _update_rect(self) -> None:
         """Met à jour le rect selon la position actuelle."""
@@ -88,6 +89,16 @@ class Entity(ABC):
         self.on_ground = False
         if self.tilemap:
             self._handle_collision_y(old_y)
+            if not self.on_ground and self.vy >= 0:
+                below = self.rect.move(0, 1)
+                self.on_ground = any(
+                    tile.solid and tile.rect.top == self.rect.bottom
+                    and below.colliderect(tile.rect)
+                    for tile in self.tilemap.get_tiles_near(below)
+                )
+                if self.on_ground:
+                    self.y = float(self.rect.centery)
+                    self.vy = 0
     
     def _handle_collision_x(self) -> None:
         """Gère les collisions horizontales avec la tilemap."""
@@ -95,7 +106,7 @@ class Entity(ABC):
             return
         
         for tile in self.tilemap.get_tiles_near(self.rect):
-            if tile.solid and self.rect.colliderect(tile.rect):
+            if tile.solid and (self.solid_platforms or not tile.one_way) and self.rect.colliderect(tile.rect):
                 if self.vx > 0:  # Allait à droite
                     self.rect.right = tile.rect.left
                     self.vx = 0
@@ -113,7 +124,7 @@ class Entity(ABC):
             return
         
         # Position du bas du joueur
-        player_bottom = self.rect.bottom
+        previous_bottom = int(old_y) + self.rect.height - self.rect.height // 2
         
         tiles_checked = self.tilemap.get_tiles_near(self.rect)
         # DEBUG: afficher le nombre de tuiles proches
@@ -125,10 +136,10 @@ class Entity(ABC):
             
             if self.rect.colliderect(tile.rect):
                 # Plateforme one-way: collision seulement si on tombe dessus
-                if tile.one_way:
+                if tile.one_way and not self.solid_platforms:
                     # Collision one-way: si on tombe (vy > 0) et qu'on n'est pas déjà en train de monter depuis le dessous
                     # On vérifie si le bas du joueur est dans la tuile et qu'on tombe
-                    if self.vy > 0 and player_bottom > tile.rect.top and self.rect.top < tile.rect.top:
+                    if self.vy > 0 and previous_bottom <= tile.rect.top:
                         # Placer le joueur sur le dessus de la plateforme
                         self.rect.bottom = tile.rect.top
                         self.vy = 0

@@ -3,6 +3,7 @@ Animated Player - Système de spritesheets pour le héros.
 Charge et anime les sprites du dossier hero.
 """
 import pygame
+from pathlib import Path
 import os
 from typing import Dict, List, Tuple, Optional
 from enum import Enum, auto
@@ -89,7 +90,7 @@ class SpriteAnimation:
                     if scale != 1.0:
                         new_w = int(self.frame_width * scale)
                         new_h = int(self.frame_height * scale)
-                        frame = pygame.transform.smoothscale(frame, (new_w, new_h))
+                        frame = pygame.transform.scale(frame, (new_w, new_h))
                     
                     self.frames.append(frame)
             
@@ -200,7 +201,7 @@ class AnimatedSpritePlayer:
         
         # Base path
         outline_folder = "Outline" if use_outline else "NoOutline"
-        self.base_path = f"hero/Colour{colour}/{outline_folder}/120x80_PNGSheets"
+        self.base_path = Path(__file__).resolve().parents[2] / "hero" / f"Colour{colour}" / outline_folder / "120x80_PNGSheets"
         
         # Animations chargées
         self.animations: Dict[PlayerAnimation, SpriteAnimation] = {}
@@ -210,12 +211,10 @@ class AnimatedSpritePlayer:
         # Direction (flip)
         self.facing_right = True
         
-        # Hitbox offset (pour aligner le sprite avec la logique de collision)
-        self.hitbox_offset_x = 0
-        self.hitbox_offset_y = 0
-        
         # Chargement
         self._load_animations()
+        idle = self.get_current_frame()
+        self.foot_anchor = idle.get_bounding_rect(min_alpha=128).bottom if idle is not None else self.get_sprite_size()[1]
     
     def _load_animations(self) -> None:
         """Charge toutes les animations disponibles."""
@@ -288,17 +287,15 @@ class AnimatedSpritePlayer:
         h = int(80 * self.scale)
         return (w, h)
     
-    def draw(self, surface: pygame.Surface, x: float, y: float, 
+    def draw(self, surface: pygame.Surface, x: float, foot_y: float,
              camera_offset: Tuple[int, int] = (0, 0)) -> None:
         """Dessine le sprite à la position donnée."""
         frame = self.get_current_frame()
         if frame is None:
             return
         
-        # Centrer le sprite sur la position
-        sprite_w, sprite_h = self.get_sprite_size()
-        draw_x = int(x - sprite_w // 2 - camera_offset[0] + self.hitbox_offset_x)
-        draw_y = int(y - sprite_h // 2 - camera_offset[1] + self.hitbox_offset_y)
+        draw_x = int(x - frame.get_width() // 2 - camera_offset[0])
+        draw_y = int(foot_y - self.foot_anchor - camera_offset[1])
         
         surface.blit(frame, (draw_x, draw_y))
 

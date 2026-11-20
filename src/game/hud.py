@@ -37,7 +37,7 @@ class HUD:
         self.top_left = (self.padding, self.padding)
         self.top_right = (SCREEN_WIDTH - self.padding, self.padding)
     
-    def draw(self, surface: pygame.Surface, player, camera_offset: Tuple[int, int] = (0, 0)) -> None:
+    def draw(self, surface: pygame.Surface, player, camera_offset: Tuple[int, int] = (0, 0), *, show_position: bool = True) -> None:
         """Dessine le HUD complet."""
         if not player:
             return
@@ -46,7 +46,8 @@ class HUD:
         self._draw_main_panel(surface, player)
         
         # Mini affichage position (coin supérieur droit)
-        self._draw_position_display(surface, player, camera_offset)
+        if show_position:
+            self._draw_position_display(surface, player, camera_offset)
         
         # Capacités débloquées (coin inférieur gauche)
         self._draw_abilities(surface, player)
@@ -245,7 +246,7 @@ class HUD:
         """Affiche les instructions en bas."""
         lines = [
             "←→/QD: Déplacer | Espace: Sauter | C/J: Attaquer",
-            "ESC: Menu | P: Pause | R: Reset"
+            "Échap / P: Pause | R: Reset"
         ]
         
         y = SCREEN_HEIGHT - 70

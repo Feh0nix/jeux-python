@@ -148,10 +148,10 @@ class Tilemap:
         """Redessine le cache de la tilemap avec les images des tuiles."""
         if self._render_surface is None:
             self._render_surface = pygame.Surface(
-                (self.width * self.TILE_SIZE, self.height * self.TILE_SIZE)
+                (self.width * self.TILE_SIZE, self.height * self.TILE_SIZE), pygame.SRCALPHA
             )
         
-        self._render_surface.fill((20, 20, 40))  # Fond sombre
+        self._render_surface.fill((0, 0, 0, 0))
         
         # Charger le tileset loader si nécessaire
         if tileset_loader is None:
@@ -194,17 +194,12 @@ class Tilemap:
             self._redraw(tileset_loader)
         
         if self._render_surface:
-            # Calculer zone visible
-            view_x = max(0, camera_offset[0])
-            view_y = max(0, camera_offset[1])
-            view_w = min(surface.get_width(), self._render_surface.get_width() - view_x)
-            view_h = min(surface.get_height(), self._render_surface.get_height() - view_y)
-            
-            # Dessiner la portion visible
-            if view_w > 0 and view_h > 0:
-                visible = self._render_surface.subsurface((view_x, view_y, view_w, view_h))
-                surface.blit(visible, (0, 0))
-    
+            view = pygame.Rect(camera_offset, surface.get_size())
+            visible = self._render_surface.get_rect().clip(view)
+            if visible.width and visible.height:
+                surface.blit(self._render_surface,
+                             (visible.x - view.x, visible.y - view.y), visible)
+
     def get_pixel_width(self) -> int:
         """Largeur totale en pixels."""
         return self.width * self.TILE_SIZE

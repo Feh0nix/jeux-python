@@ -3,6 +3,7 @@ Animated Enemy - Système de spritesheets pour les ennemis (Skeleton).
 Charge et anime les sprites du dossier Skeleton.
 """
 import pygame
+from pathlib import Path
 import os
 from typing import Dict, List, Tuple, Optional
 from enum import Enum, auto
@@ -158,27 +159,27 @@ class AnimatedSkeleton:
     
     def load(self) -> bool:
         """Charge toutes les animations."""
-        skeleton_dir = "Skeleton/Sprite Sheets"
+        skeleton_dir = Path(__file__).resolve().parents[2] / "Skeleton" / "Sprite Sheets"
         
         # Définir les animations à charger
         anim_config = {
-            EnemyAnimation.IDLE: ("Skeleton Idle.png", 8, True),
-            EnemyAnimation.WALK: ("Skeleton Walk.png", 10, True),
-            EnemyAnimation.ATTACK: ("Skeleton Attack.png", 12, False),  # Non-loop
-            EnemyAnimation.HIT: ("Skeleton Hit.png", 10, False),
-            EnemyAnimation.DEAD: ("Skeleton Dead.png", 6, False),
-            EnemyAnimation.REACT: ("Skeleton React.png", 6, False),
+            EnemyAnimation.IDLE: ("Skeleton Idle.png", 22, 32, 8, True),
+            EnemyAnimation.WALK: ("Skeleton Walk.png", 22, 33, 10, True),
+            EnemyAnimation.ATTACK: ("Skeleton Attack.png", 43, 37, 12, False),  # Non-loop
+            EnemyAnimation.HIT: ("Skeleton Hit.png", 30, 32, 10, False),
+            EnemyAnimation.DEAD: ("Skeleton Dead.png", 33, 32, 6, False),
+            EnemyAnimation.REACT: ("Skeleton React.png", 22, 32, 6, False),
         }
         
         print(f"Chargement des sprites skeleton (boss={self.is_boss}, scale={self.scale:.1f})")
         
-        for anim_type, (filename, fps, loop) in anim_config.items():
+        for anim_type, (filename, width, height, fps, loop) in anim_config.items():
             filepath = os.path.join(skeleton_dir, filename)
             anim = EnemySpriteAnimation(
                 name=anim_type.name,
                 filepath=filepath,
-                frame_width=22,  # Taille exacte du sprite
-                frame_height=32,
+                frame_width=width,
+                frame_height=height,
                 fps=fps,
                 loop=loop
             )
@@ -219,8 +220,7 @@ class AnimatedSkeleton:
         elif abs(velocity_x) > 10:
             new_anim = EnemyAnimation.WALK
         else:
-            # Pas d'animation quand immobile (pas de idle)
-            pass
+            new_anim = EnemyAnimation.IDLE
         
         # Changer si nécessaire
         if new_anim and new_anim != self.current_animation:
@@ -234,7 +234,7 @@ class AnimatedSkeleton:
         """Définit la direction du sprite."""
         self.facing_right = facing_right
     
-    def draw(self, surface: pygame.Surface, x: float, y: float, 
+    def draw(self, surface: pygame.Surface, x: float, foot_y: float,
              camera_offset: Tuple[int, int] = (0, 0)) -> None:
         """Dessine le sprite animé."""
         if not self.loaded or self.current_animation not in self.animations:
@@ -247,8 +247,8 @@ class AnimatedSkeleton:
             return
         
         # Position à l'écran
-        draw_x = int(x - self.frame_width // 2 - camera_offset[0] + self.offset_x)
-        draw_y = int(y - self.frame_height // 2 - camera_offset[1] + self.offset_y)
+        draw_x = int(x - frame.get_width() // 2 - camera_offset[0])
+        draw_y = int(foot_y - frame.get_height() - camera_offset[1])
         
         # Flip selon direction
         if not self.facing_right:

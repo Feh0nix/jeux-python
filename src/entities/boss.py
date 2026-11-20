@@ -2,6 +2,7 @@
 Système de Boss multi-phases avec patterns d'attaque.
 """
 import pygame
+from entities.creatures import load_frames
 import math
 import random
 from typing import Tuple, Optional, List, Callable
@@ -125,6 +126,28 @@ class Boss(Enemy):
             ],
         }
         
+        self.alt_frames = ()
+        self.visual_time = 0.0
+        if boss_type == "moth":
+            self.alt_frames = load_frames((24, 25, 26, 25))
+            self.max_hp = self.hp = 340
+            self.speed = 95
+            for phase in BossPhase:
+                self.patterns[phase] = [
+                    AttackPattern("projectile", 1.8, 320, 16, 0.45),
+                    AttackPattern("charge", 2.4, 220, 24, 0.6),
+                ]
+        elif boss_type == "sentinel":
+            self.alt_frames = load_frames((21, 22, 23))
+            self.max_hp = self.hp = 420
+            self.damage = 25
+            for phase in BossPhase:
+                self.patterns[phase] = [
+                    AttackPattern("slam", 1.5, 95, 30, 0.65),
+                    AttackPattern("charge", 2.0, 280, 32, 0.7),
+                    AttackPattern("aoe", 2.6, 135, 35, 0.9),
+                ]
+
         # État d'attaque
         self.current_pattern: Optional[AttackPattern] = None
         self.attack_timer = 0.0
@@ -143,6 +166,7 @@ class Boss(Enemy):
         self.is_charging = False
         self.charge_target: Optional[Tuple[float, float]] = None
         self.charge_speed = 400.0
+        self.charge_time_left = 0.0
         
         # Visuel
         self.color = (150, 50, 200)  # Violet (fallback)
@@ -153,7 +177,7 @@ class Boss(Enemy):
     
     def _update_animation(self, dt: float) -> None:
         """Met à jour l'animation du boss skeleton."""
-        is_attacking = self.is_winding_up or self.current_pattern is not None
+        is_attacking = self.is_winding_up or self.is_charging
         is_hurt = False  # Le boss n'a pas d'animation hurt spéciale
         is_dead = self.state == EnemyState.DEAD
         
@@ -171,6 +195,16 @@ class Boss(Enemy):
         if not self.active or self.state == EnemyState.DEAD:
             return
         
+        self.visual_time += dt
+        if self.target is None or abs(self.target.x - self.x) > 360:
+            self.is_winding_up = self.is_charging = False
+            self.impact_zone = None
+            self.projectiles.clear()
+            self.vx = self.vy = 0
+            super(Enemy, self).update(dt)
+            self._update_animation(dt)
+            return
+
         # Update projectiles
         for proj in self.projectiles:
             proj.update(dt)
@@ -196,11 +230,13 @@ class Boss(Enemy):
             self.windup_timer -= dt
             if self.windup_timer <= 0:
                 self._execute_attack()
+            self._update_animation(dt)
             return  # Immobile pendant windup
         
         # Gestion charge
         if self.is_charging:
             self._update_charge(dt)
+            self._update_animation(dt)
             return
         
         # Sélection et exécution des patterns
@@ -346,6 +382,7 @@ class Boss(Enemy):
             return
         
         self.is_charging = True
+        self.charge_time_left = 0.7
         self.charge_target = (self.target.x, self.target.y)
         
         # Direction
@@ -358,6 +395,8 @@ class Boss(Enemy):
     
     def _update_charge(self, dt: float) -> None:
         """Update pendant la charge."""
+        self.charge_time_left -= dt
+        self.move(dt)
         # Collision avec joueur = dégâts
         if self.target and self.rect.colliderect(self.target.rect):
             if hasattr(self.target, 'take_damage'):
@@ -370,7 +409,7 @@ class Boss(Enemy):
         if self.charge_target:
             dist_to_target = math.hypot(self.charge_target[0] - self.x, 
                                        self.charge_target[1] - self.y)
-            if dist_to_target < 20 or self.vx == 0:
+            if dist_to_target < 20 or self.vx == 0 or self.charge_time_left <= 0:
                 self.is_charging = False
                 self.vx = 0
                 self.vy = 0
@@ -431,7 +470,13 @@ class Boss(Enemy):
             proj.draw(surface, camera_offset)
         
         # Dessiner le sprite skeleton animé
-        self.sprite.draw(surface, self.x, self.y + self.sprite_offset_y, camera_offset)
+        if self.alt_frames:
+            frame = self.alt_frames[int(self.visual_time * 8) % len(self.alt_frames)]
+            frame = pygame.transform.scale_by(frame, 2)
+            rect = frame.get_rect(midbottom=self.rect.midbottom)
+            surface.blit(frame, rect.move(-camera_offset[0], -camera_offset[1]))
+        else:
+            self.sprite.draw(surface, self.rect.centerx, self.rect.bottom, camera_offset)
         
         # Barre de vie du boss (plus grande, visible même de loin)
         hp_percent = self.hp / self.max_hp

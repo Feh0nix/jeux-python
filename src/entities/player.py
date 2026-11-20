@@ -25,7 +25,7 @@ class Player(Entity):
     """
     
     def __init__(self, x: float, y: float):
-        super().__init__(x, y, width=24, height=32)
+        super().__init__(x, y, width=30, height=40)
         
         # Vitesses (px/s)
         self.speed = 200.0
@@ -63,13 +63,6 @@ class Player(Entity):
         
         # Système de sprites animés
         self.sprite_player = AnimatedSpritePlayer(colour=1, use_outline=False, scale=1.2)
-        
-        # Ajuster la taille de hitbox pour matcher les sprites
-        self.width = 30  # Hitbox plus petite que le sprite pour gameplay précis
-        self.height = 40
-        
-        # Offset pour centrer la hitbox dans le sprite
-        self.sprite_offset_y = -10  # Décaler le sprite vers le haut
         
         # Wall
         self.wall_sliding = False
@@ -221,9 +214,8 @@ class Player(Entity):
         if not self.dashing:
             super().update(dt)
         else:
-            # Pendant dash: pas de gravité, juste mouvement
-            self.x += self.vx * dt
-            self._update_rect()
+            # Le dash ignore la gravité, mais garde les collisions avec le décor.
+            self.move(dt)
         
         # Mise à jour animation
         self._update_animation()
@@ -271,7 +263,7 @@ class Player(Entity):
         self.sprite_player.set_facing(self.facing_right)
         
         # Dessiner le sprite animé (centré sur la hitbox)
-        self.sprite_player.draw(surface, self.x, self.y, camera_offset)
+        self.sprite_player.draw(surface, self.rect.centerx, self.rect.bottom, camera_offset)
         
         # Dessiner l'attaque si active
         if self.attacking:

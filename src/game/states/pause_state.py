@@ -5,7 +5,6 @@ import pygame
 from typing import Optional
 
 from game.state import State
-from game.event_manager import EventManager, EventType
 from config.settings import SCREEN_WIDTH, SCREEN_HEIGHT, COLOR_BLACK, COLOR_GRAY, COLOR_WHITE
 from config.game_states import GameState
 
@@ -22,27 +21,24 @@ class PauseState(State):
         super().enter()
         self.font = pygame.font.SysFont("arial", 36, bold=True)
         self.font_small = pygame.font.SysFont("arial", 20)
-        # Notifier l'état sous-jacent
-        if self.engine.current_state:
-            self.engine.current_state.pause()
-    
-    def exit(self) -> None:
-        """Reprend l'état sous-jacent."""
-        if self.engine.current_state:
-            self.engine.current_state.resume()
-    
+        self.selected = 0
+
     def handle_event(self, event: pygame.event.Event) -> None:
         if event.type == pygame.KEYDOWN:
-            if event.key in (pygame.K_p, pygame.K_ESCAPE, pygame.K_RETURN):
+            if event.key in (pygame.K_p, pygame.K_ESCAPE):
                 self.engine.pop_state()
+            elif event.key in (pygame.K_UP, pygame.K_DOWN):
+                self.selected = 1 - self.selected
+            elif event.key == pygame.K_RETURN:
+                if self.selected == 0:
+                    self.engine.pop_state()
+                else:
+                    self.engine.change_state(GameState.MENU, keep_suspended=True)
     
     def update(self, dt: float) -> None:
         pass
     
     def draw(self, screen: pygame.Surface) -> None:
-        # L'état sous-jacent doit d'abord se dessiner (screen contient déjà le jeu)
-        # Note: Dans la pratique, on capture une image ou on redessine
-        
         # Overlay sombre semi-transparent
         overlay = pygame.Surface((SCREEN_WIDTH, SCREEN_HEIGHT))
         overlay.fill(COLOR_BLACK)
@@ -52,11 +48,13 @@ class PauseState(State):
         # Texte PAUSE
         if self.font:
             text = self.font.render("PAUSE", True, COLOR_WHITE)
-            rect = text.get_rect(center=(SCREEN_WIDTH // 2, SCREEN_HEIGHT // 2 - 30))
+            rect = text.get_rect(center=(SCREEN_WIDTH // 2, SCREEN_HEIGHT // 2 - 75))
             screen.blit(text, rect)
         
-        # Instructions
         if self.font_small:
-            hint = self.font_small.render("P, ESC ou ENTRER pour reprendre", True, COLOR_GRAY)
-            rect = hint.get_rect(center=(SCREEN_WIDTH // 2, SCREEN_HEIGHT // 2 + 20))
-            screen.blit(hint, rect)
+            for index, option in enumerate(("Continuer", "Menu principal")):
+                selected = index == self.selected
+                label = f"› {option}" if selected else option
+                text = self.font_small.render(label, True, COLOR_WHITE if selected else COLOR_GRAY)
+                rect = text.get_rect(center=(SCREEN_WIDTH // 2, SCREEN_HEIGHT // 2 + index * 36))
+                screen.blit(text, rect)

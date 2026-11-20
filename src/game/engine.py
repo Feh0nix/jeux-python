@@ -4,6 +4,7 @@ Boucle principale, gestion FPS, machine à états.
 """
 import pygame
 from typing import Optional
+from math import ceil
 from enum import Enum
 
 import sys
@@ -85,17 +86,27 @@ class GameEngine:
         self.states[GameState.BASE] = BaseState(self)
         self.states[GameState.PAUSE] = PauseState(self)
     
-    def change_state(self, new_state: GameState) -> None:
+    def change_state(self, new_state: GameState, *, keep_suspended: bool = False) -> None:
         """Change l'état courant."""
         if self.current_state:
             self.current_state.exit()
             self.previous_state = self.current_state_enum
         
+        if not keep_suspended:
+            for state in reversed(self.state_stack):
+                self.states[state].exit()
+            self.state_stack.clear()
+        self._activate_state(new_state)
+
+    def _activate_state(self, new_state: GameState, *, resume: bool = False) -> None:
         self.current_state_enum = new_state
         self.current_state = self.states.get(new_state)
         
         if self.current_state:
-            self.current_state.enter()
+            if resume:
+                self.current_state.resume()
+            else:
+                self.current_state.enter()
             self.event_manager.emit(EventType.STATE_CHANGED, {"state": new_state.name})
             print(f"État changé: {new_state.name}")
         else:
@@ -103,16 +114,19 @@ class GameEngine:
     
     def push_state(self, new_state: GameState) -> None:
         """Empile un nouvel état (pour PAUSE)."""
-        if self.current_state_enum:
+        if self.current_state_enum and self.current_state_enum != new_state:
+            self.current_state.pause()
             self.state_stack.append(self.current_state_enum)
-        self.change_state(new_state)
-    
+            self.previous_state = self.current_state_enum
+            self._activate_state(new_state)
+
     def pop_state(self) -> None:
-        """Dépile l'état courant."""
+        """Ferme la pause et reprend l'état suspendu."""
         if self.state_stack:
-            previous = self.state_stack.pop()
-            self.change_state(previous)
-    
+            self.current_state.exit()
+            self.previous_state = self.current_state_enum
+            self._activate_state(self.state_stack.pop(), resume=True)
+
     def run(self) -> None:
         """Boucle principale du jeu."""
         if not self.init():
@@ -130,14 +144,27 @@ class GameEngine:
             self._process_events()
             
             # Update
-            if self.current_state:
-                self.current_state.update(self.delta_time)
+            self._update_frame(self.delta_time)
             
             # Render
             self._render()
         
         self.shutdown()
     
+    def _update_frame(self, elapsed: float) -> None:
+        """Rattrape une image lente sans faire traverser les tuiles aux entités."""
+        state = self.current_state
+        if state is None or elapsed <= 0:
+            return
+
+        # Limite le rattrapage après un chargement ou un déplacement de la fenêtre.
+        elapsed = min(elapsed, 4 / FPS_TARGET)
+        steps = ceil(elapsed * FPS_TARGET)
+        for _ in range(steps):
+            state.update(elapsed / steps)
+            if self.current_state is not state:
+                break
+
     def _process_events(self) -> None:
         """Gère les événements pygame."""
         for event in pygame.event.get():
@@ -158,6 +185,9 @@ class GameEngine:
         
         self.screen.fill(COLOR_BLACK)
         
+        if self.current_state_enum == GameState.PAUSE:
+            for state in self.state_stack:
+                self.states[state].draw(self.screen)
         if self.current_state:
             self.current_state.draw(self.screen)
         
@@ -200,6 +230,9 @@ class GameEngine:
         """Nettoyage à la fermeture."""
         if self.current_state:
             self.current_state.exit()
+        for state in reversed(self.state_stack):
+            self.states[state].exit()
+        self.state_stack.clear()
         pygame.quit()
         print("Jeu fermé proprement.")
     
